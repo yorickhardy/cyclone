@@ -521,7 +521,7 @@
            (env:extend-environment
              (map car defined-macros)
              (map (lambda (v)
-                    (list 'macro (cadr v)))
+                    (make-macro (cadr v)))
                   defined-macros)
              a-env)) ;(create-environment '() '())))
          ;; Proceed with macro env
@@ -845,7 +845,7 @@
       (set! *macro:env* (env:extend-environment
                           (map car defined-macros)
                           (map (lambda (v)
-                                 (list 'macro (cdr v)))
+                                 (make-macro (cdr v)))
                                defined-macros)
                           base-env)))
 
@@ -1203,7 +1203,7 @@
               local-env local-renamed))
            ((Cyc-macro? val)
             (_expand ; Could expand into another macro
-              (macro:expand exp (list 'macro val) env rename-env local-renamed)
+              (macro:expand exp (make-macro val) env rename-env local-renamed)
               env 
               rename-env 
               local-env local-renamed))
@@ -1351,7 +1351,7 @@
                   local-env 
                   local-renamed)))
              ((Cyc-macro? val)
-              (let ((expanded (macro:expand this-exp (list 'macro val) env rename-env local-renamed)))
+              (let ((expanded (macro:expand this-exp (make-macro val) env rename-env local-renamed)))
                 (_expand-body
                   result
                   (cons expanded (cdr exp))
