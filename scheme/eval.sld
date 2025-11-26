@@ -618,6 +618,9 @@
                   (env:_lookup-variable-value op a-env
                     (lambda () #f)) ; Not found
                   #f))
+         (mac (if (symbol? op)
+                  (macro:macro? (cons op #f) (macro:get-defined-macros))
+                  #f))
          (expand 
            (lambda (macro-op)
              (if (Cyc-macro? macro-op)
@@ -660,6 +663,13 @@
       ;; standard interpreted macro
       ((compound-macro? op)
        (expand (cdr op)))
+      ;; var is a procedure (compiled macro) from a nested (define-syntax ...) form
+      (mac
+       (let* ( (m:exp (macro:expand exp (make-macro var) a-env rename-env local-renamed))
+               ; Could expand into another macro
+               (expanded (_expand m:exp a-env rename-env '() local-renamed))
+               (cleaned (macro:cleanup expanded rename-env)) )
+        (analyze cleaned a-env rename-env local-renamed)))
       ;; normal function
       (else
        (analyze-application exp a-env rename-env local-renamed)))))
@@ -1120,6 +1130,8 @@
           ;; TODO: may run into issues with expanding now, before some
           ;; of the macros are defined. may need to make a special pass
           ;; to do loading or expansion of macro bodies
+          (macro:add! name body)
+             (env:define-variable! name (list 'macro body local-renamed) env)
           `(define ,name ,(_expand body env rename-env local-env local-renamed)))))))
     ((let-syntax? exp)
      (let* ((body (cons 'begin (cddr exp)))
